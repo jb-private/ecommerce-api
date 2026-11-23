@@ -8,6 +8,17 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+// Connection is one tenant-owned provider installation.
+type Connection struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	Provider       string
+	ExternalShopID string
+	ShopDomain     string
+	Status         string
+	GrantedScopes  []string
+}
+
 // Product is a provider-neutral product read model.
 type Product struct {
 	ID                uuid.UUID
