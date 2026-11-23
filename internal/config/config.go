@@ -20,6 +20,10 @@ var (
 	ErrInsecurePublicBaseURL = errors.New("PUBLIC_BASE_URL must use https outside development")
 	// ErrMissingJWTSecret indicates that the JWT signing secret is absent or too short.
 	ErrMissingJWTSecret = errors.New("JWT_HS256_SECRET is required")
+	// ErrMissingJWTIssuer indicates that the expected token issuer was not configured.
+	ErrMissingJWTIssuer = errors.New("JWT_ISSUER is required")
+	// ErrMissingJWTAudience indicates that the expected token audience was not configured.
+	ErrMissingJWTAudience = errors.New("JWT_AUDIENCE is required")
 	// ErrInvalidTokenKEK indicates that the token key-encryption key is not 32 bytes.
 	ErrInvalidTokenKEK = errors.New("TOKEN_KEK_BASE64 must decode to 32 bytes")
 	// ErrMissingShopifyClientID indicates that the Shopify client ID was not configured.
@@ -42,6 +46,8 @@ type Config struct {
 	DatabaseURL       string
 	PublicBaseURL     string
 	JWTSecret         []byte
+	JWTIssuer         string
+	JWTAudience       string
 	TokenKEK          []byte
 	Shopify           ShopifyConfig
 	WorkerConcurrency int
@@ -58,6 +64,8 @@ func Load() (Config, error) {
 		DatabaseURL:       os.Getenv("DATABASE_URL"),
 		PublicBaseURL:     os.Getenv("PUBLIC_BASE_URL"),
 		JWTSecret:         []byte(os.Getenv("JWT_HS256_SECRET")),
+		JWTIssuer:         os.Getenv("JWT_ISSUER"),
+		JWTAudience:       os.Getenv("JWT_AUDIENCE"),
 		WorkerConcurrency: intOrDefault("WORKER_CONCURRENCY", 4),
 		JobPollInterval:   durationOrDefault("JOB_POLL_INTERVAL", time.Second),
 		ProductStaleAfter: durationOrDefault("PRODUCT_STALE_AFTER", 15*time.Minute),
@@ -84,6 +92,12 @@ func Load() (Config, error) {
 	}
 	if len(cfg.JWTSecret) < 32 {
 		return Config{}, ErrMissingJWTSecret
+	}
+	if cfg.JWTIssuer == "" {
+		return Config{}, ErrMissingJWTIssuer
+	}
+	if cfg.JWTAudience == "" {
+		return Config{}, ErrMissingJWTAudience
 	}
 	kek, err := base64.StdEncoding.DecodeString(os.Getenv("TOKEN_KEK_BASE64"))
 	if err != nil || len(kek) != 32 {

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jb-private/ecommerce-api/internal/config"
+	"github.com/jb-private/ecommerce-api/internal/httpapi"
 )
 
 func main() {
@@ -32,7 +33,7 @@ func run(ctx context.Context) error {
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           http.NotFoundHandler(),
+		Handler:           httpapi.NewRouter(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
