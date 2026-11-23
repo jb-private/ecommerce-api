@@ -1,0 +1,447 @@
+openapi: 3.1.0
+info:
+  title: Ecommerce API
+  version: 0.1.0
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+  description: |
+    내부 멀티테넌트 commerce API 계약입니다.
+    x-implementation-status가 planned인 operation은 아직 호출할 수 없습니다.
+servers:
+  - url: '{scheme}://{host}'
+    description: Local development
+    variables:
+      scheme:
+        default: http
+        enum: [http, https]
+      host:
+        default: localhost:8080
+tags:
+  - name: Health
+    description: Process health endpoints
+  - name: OAuth
+    description: Provider installation and authorization callbacks
+  - name: Connections
+    description: Tenant commerce connection management
+  - name: Products
+    description: Local product query and refresh operations
+  - name: Orders
+    description: Local order query and refresh operations
+  - name: Sync Jobs
+    description: Asynchronous synchronization status
+  - name: Webhooks
+    description: Provider event ingestion
+paths:
+  /health/live:
+    get:
+      tags: [Health]
+      operationId: getLiveness
+      summary: Process liveness
+      x-implementation-status: implemented
+      security: []
+      responses:
+        '200':
+          description: Process is alive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /v1/oauth/shopify/install:
+    get:
+      tags: [OAuth]
+      operationId: installShopify
+      summary: Shopify 권한 승인 화면으로 이동
+      x-implementation-status: planned
+      parameters:
+        - $ref: '#/components/parameters/ShopDomain'
+      responses:
+        '302': {description: Shopify authorization redirect}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /v1/oauth/shopify/callback:
+    get:
+      tags: [OAuth]
+      operationId: completeShopifyOAuth
+      summary: Shopify OAuth callback 처리
+      x-implementation-status: planned
+      security: []
+      parameters:
+        - {name: code, in: query, required: true, schema: {type: string}}
+        - {name: shop, in: query, required: true, schema: {type: string}}
+        - {name: state, in: query, required: true, schema: {type: string}}
+        - {name: hmac, in: query, required: true, schema: {type: string}}
+      responses:
+        '302': {description: OAuth completion redirect}
+        '400': {$ref: '#/components/responses/InvalidRequest'}
+  /v1/connections:
+    get:
+      tags: [Connections]
+      operationId: listConnections
+      summary: 현재 tenant의 commerce 연결 목록
+      x-implementation-status: planned
+      responses:
+        '200':
+          description: Connection list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Connection'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /v1/connections/{connection_id}:
+    parameters:
+      - $ref: '#/components/parameters/ConnectionID'
+    get:
+      tags: [Connections]
+      operationId: getConnection
+      summary: 연결 상세
+      x-implementation-status: planned
+      responses:
+        '200':
+          description: Connection
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConnectionEnvelope'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      tags: [Connections]
+      operationId: disconnectConnection
+      summary: 연결 해제
+      x-implementation-status: planned
+      responses:
+        '204': {description: Disconnected}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /v1/connections/{connection_id}/capabilities:
+    parameters:
+      - $ref: '#/components/parameters/ConnectionID'
+    get:
+      tags: [Connections]
+      operationId: listCapabilities
+      summary: 연결 기능 상태
+      x-implementation-status: planned
+      responses:
+        '200':
+          description: Capabilities
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Capability'}
+  /v1/connections/{connection_id}/sync:
+    parameters:
+      - $ref: '#/components/parameters/ConnectionID'
+    post:
+      tags: [Sync Jobs]
+      operationId: syncConnection
+      summary: 연결 전체 동기화 작업 생성
+      x-implementation-status: planned
+      responses:
+        '202':
+          description: Synchronization accepted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JobEnvelope'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/products:
+    get:
+      tags: [Products]
+      operationId: listProducts
+      summary: 상품 목록 및 검색
+      x-implementation-status: planned
+      parameters:
+        - $ref: '#/components/parameters/ConnectionQuery'
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Product page
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductPage'}
+  /v1/products/{product_id}:
+    parameters:
+      - $ref: '#/components/parameters/ProductID'
+    get:
+      tags: [Products]
+      operationId: getProduct
+      summary: 상품 상세
+      x-implementation-status: planned
+      responses:
+        '200':
+          description: Product
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductEnvelope'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /v1/products/{product_id}/refresh:
+    parameters:
+      - $ref: '#/components/parameters/ProductID'
+    post:
+      tags: [Products]
+      operationId: refreshProduct
+      summary: 상품 최신화 작업 생성
+      x-implementation-status: planned
+      responses:
+        '202':
+          description: Refresh accepted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JobEnvelope'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/orders:
+    get:
+      tags: [Orders]
+      operationId: listOrders
+      summary: 주문 목록
+      x-implementation-status: planned
+      parameters:
+        - $ref: '#/components/parameters/ConnectionQuery'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Order page
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderPage'}
+  /v1/orders/{order_id}:
+    parameters:
+      - $ref: '#/components/parameters/OrderID'
+    get:
+      tags: [Orders]
+      operationId: getOrder
+      summary: 주문 상세
+      x-implementation-status: planned
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderEnvelope'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /v1/orders/{order_id}/refresh:
+    parameters:
+      - $ref: '#/components/parameters/OrderID'
+    post:
+      tags: [Orders]
+      operationId: refreshOrder
+      summary: 주문 최신화 작업 생성
+      x-implementation-status: planned
+      responses:
+        '202':
+          description: Refresh accepted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JobEnvelope'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /v1/sync-jobs/{job_id}:
+    parameters:
+      - $ref: '#/components/parameters/JobID'
+    get:
+      tags: [Sync Jobs]
+      operationId: getSyncJob
+      summary: 동기화 작업 상태
+      x-implementation-status: planned
+      responses:
+        '200':
+          description: Job
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/JobEnvelope'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /v1/webhooks/shopify:
+    post:
+      tags: [Webhooks]
+      operationId: receiveShopifyWebhook
+      summary: Shopify webhook 수신
+      x-implementation-status: planned
+      security: []
+      parameters:
+        - {name: X-Shopify-Hmac-Sha256, in: header, required: true, schema: {type: string}}
+        - {name: X-Shopify-Shop-Domain, in: header, required: true, schema: {type: string}}
+        - {name: X-Shopify-Topic, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: true}
+      responses:
+        '202': {description: Webhook durably accepted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ShopDomain: {name: shop, in: query, required: true, schema: {type: string, pattern: '^[a-zA-Z0-9][a-zA-Z0-9-]*\.myshopify\.com$'}}
+    ConnectionID: {name: connection_id, in: path, required: true, schema: {type: string, format: uuid}}
+    ConnectionQuery: {name: connection_id, in: query, required: false, schema: {type: string, format: uuid}}
+    ProductID: {name: product_id, in: path, required: true, schema: {type: string, format: uuid}}
+    OrderID: {name: order_id, in: path, required: true, schema: {type: string, format: uuid}}
+    JobID: {name: job_id, in: path, required: true, schema: {type: string, format: uuid}}
+    SearchQuery: {name: q, in: query, required: false, schema: {type: string, maxLength: 200}}
+    Cursor: {name: cursor, in: query, required: false, schema: {type: string}}
+    Limit: {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 250, default: 50}}
+  responses:
+    InvalidRequest: {$ref: '#/components/responses/Error400'}
+    Unauthorized: {$ref: '#/components/responses/Error401'}
+    Forbidden: {$ref: '#/components/responses/Error403'}
+    NotFound: {$ref: '#/components/responses/Error404'}
+    Conflict: {$ref: '#/components/responses/Error409'}
+    Error400: {description: Invalid request, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Error401: {description: Unauthorized, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Error403: {description: Forbidden, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Error404: {description: Not found, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Error409: {description: Conflict, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status]
+      properties: {status: {type: string, const: ok}}
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, retryable]
+          properties:
+            code: {type: string}
+            message: {type: string}
+            retryable: {type: boolean}
+            request_id: {type: string}
+    Connection:
+      type: object
+      required: [id, provider, shop_domain, status]
+      properties:
+        id: {type: string, format: uuid}
+        provider: {type: string, enum: [shopify]}
+        shop_domain: {type: string}
+        status: {type: string, enum: [pending, active, degraded, error, revoked]}
+        installed_at: {type: [string, 'null'], format: date-time}
+    ConnectionEnvelope:
+      type: object
+      required: [data]
+      properties: {data: {$ref: '#/components/schemas/Connection'}}
+    Capability:
+      type: object
+      required: [capability, enabled, available]
+      properties:
+        capability: {type: string, enum: [product.read, product.search, order.read]}
+        enabled: {type: boolean}
+        available: {type: boolean}
+        unavailable_reason: {type: [string, 'null']}
+    Variant:
+      type: object
+      required: [id, external_id, price]
+      properties:
+        id: {type: string, format: uuid}
+        external_id: {type: string}
+        sku: {type: string}
+        barcode: {type: string}
+        price: {type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$'}
+        compare_at_price: {type: [string, 'null']}
+        inventory_quantity: {type: [integer, 'null'], format: int64}
+    Product:
+      type: object
+      required: [id, connection_id, external_id, title, status, variants, synced_at]
+      properties:
+        id: {type: string, format: uuid}
+        connection_id: {type: string, format: uuid}
+        external_id: {type: string}
+        title: {type: string}
+        status: {type: string}
+        vendor: {type: string}
+        product_type: {type: string}
+        handle: {type: string}
+        variants: {type: array, items: {$ref: '#/components/schemas/Variant'}}
+        synced_at: {type: string, format: date-time}
+    OrderItem:
+      type: object
+      required: [id, external_id, title, quantity, unit_price, total_price]
+      properties:
+        id: {type: string, format: uuid}
+        external_id: {type: string}
+        sku: {type: string}
+        title: {type: string}
+        quantity: {type: integer, format: int64}
+        unit_price: {type: string}
+        total_price: {type: string}
+    Order:
+      type: object
+      required: [id, connection_id, external_id, order_number, status, currency, total, ordered_at, items, synced_at]
+      properties:
+        id: {type: string, format: uuid}
+        connection_id: {type: string, format: uuid}
+        external_id: {type: string}
+        order_number: {type: string}
+        status: {type: string}
+        financial_status: {type: string}
+        fulfillment_status: {type: string}
+        currency: {type: string, minLength: 3, maxLength: 3}
+        total: {type: string}
+        ordered_at: {type: string, format: date-time}
+        items: {type: array, items: {$ref: '#/components/schemas/OrderItem'}}
+        synced_at: {type: string, format: date-time}
+    FreshnessMeta:
+      type: object
+      required: [synced_at, source, stale]
+      properties:
+        synced_at: {type: string, format: date-time}
+        source: {type: string, enum: [local]}
+        stale: {type: boolean}
+        next_cursor: {type: [string, 'null']}
+    ProductEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: {$ref: '#/components/schemas/Product'}
+        meta: {$ref: '#/components/schemas/FreshnessMeta'}
+    ProductPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Product'}}
+        meta: {$ref: '#/components/schemas/FreshnessMeta'}
+    OrderEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: {$ref: '#/components/schemas/Order'}
+        meta: {$ref: '#/components/schemas/FreshnessMeta'}
+    OrderPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Order'}}
+        meta: {$ref: '#/components/schemas/FreshnessMeta'}
+    SyncJob:
+      type: object
+      required: [id, resource_type, sync_type, status, scheduled_at]
+      properties:
+        id: {type: string, format: uuid}
+        resource_type: {type: string}
+        sync_type: {type: string, enum: [initial, incremental, refresh, reconciliation]}
+        status: {type: string, enum: [pending, running, succeeded, failed, cancelled]}
+        scheduled_at: {type: string, format: date-time}
+        completed_at: {type: [string, 'null'], format: date-time}
+    JobEnvelope:
+      type: object
+      required: [data]
+      properties: {data: {$ref: '#/components/schemas/SyncJob'}}
+security:
+  - bearerAuth: []
