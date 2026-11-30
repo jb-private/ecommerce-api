@@ -15,13 +15,13 @@
 | 3 | PostgreSQL schema, RLS, tenant transaction | 완료 | `61c0bd5` |
 | 4 | Commerce domain, capability registry, repository | 구현 | `71b6d36`, `8e1dcd5` |
 | 5 | Token 암호화와 log redaction | 기반 구현 | AES-256-GCM 키 교체 및 구조화 로그 마스킹 사용 가능. OAuth 저장 및 런타임 연결은 후속 작업 |
-| 6 | Shopify OAuth와 connection lifecycle | 부분 완료 | 설치·콜백에서 암호화 자격증명을 저장하고 연결을 pending으로 유지. 활성화·해제 및 실스토어 검증 필요 |
-| 7 | Shopify GraphQL client와 catalog sync | 미착수 | 관련 package 없음 |
-| 8 | Shopify order sync | 미착수 | 관련 package 없음 |
-| 9 | Webhook inbox와 멱등 처리 | 미착수 | schema만 존재 |
-| 10 | Job queue, worker, reconciliation | 미착수 | schema와 process skeleton만 존재 |
-| 11 | Product/order/connection/job REST API | 미착수 | 계약 문서만 존재 |
-| 12 | Composition, container, CI, E2E, 운영 준비 | 미착수 | PostgreSQL Compose만 존재 |
+| 6 | Shopify OAuth와 connection lifecycle | 부분 완료 | 자격증명 저장, 연결 조회·기능 조회·로컬 해제 구현. 활성화·토큰 갱신·실스토어 검증 필요 |
+| 7 | Shopify GraphQL client와 catalog sync | 부분 완료 | 상품·variant 페이지 조회 및 공통 모델 변환 구현. worker 저장 및 실제 스토어 검증 필요 |
+| 8 | Shopify order sync | 부분 완료 | 주문·line item 페이지 조회 및 금액 변환 구현. worker 저장 및 실제 스토어 검증 필요 |
+| 9 | Webhook inbox와 멱등 처리 | 부분 완료 | HMAC 검증 및 중복 방지 inbox 저장 구현. worker 이벤트 처리 및 DB 통합 검증 필요 |
+| 10 | Job queue, worker, reconciliation | 부분 완료 | OAuth 설치 시 초기 작업 생성. worker가 lease, 페이지 진행 및 제한된 재시도를 처리. inbox 처리, 주기 실행 및 DB 통합 검증 필요 |
+| 11 | Product/order/connection/job REST API | 부분 완료 | 연결 API와 상품·주문 로컬 목록·상세 구현. 갱신·작업 API는 미구현 |
+| 12 | Composition, container, CI, E2E, 운영 준비 | 부분 완료 | Dockerfile 및 CI 추가. Docker 빌드·개발 스토어 E2E 검증 필요 |
 
 ## 구현된 내용
 

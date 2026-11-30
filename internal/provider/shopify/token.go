@@ -22,14 +22,32 @@ type OfflineToken struct {
 
 // ExchangeCode exchanges an authorization code after the caller verifies and consumes state.
 func ExchangeCode(ctx context.Context, client *http.Client, shop, clientID, clientSecret, code string) (OfflineToken, error) {
-	if !shopDomain.MatchString(shop) || clientID == "" || clientSecret == "" || code == "" {
+	if code == "" {
+		return OfflineToken{}, errors.New("missing Shopify authorization code")
+	}
+	return requestToken(ctx, client, shop, clientID, clientSecret, url.Values{"code": {code}, "expiring": {"1"}})
+}
+
+// RefreshOfflineToken exchanges an expiring offline refresh token for new credentials.
+func RefreshOfflineToken(ctx context.Context, client *http.Client, shop, clientID, clientSecret, refreshToken string) (OfflineToken, error) {
+	if refreshToken == "" {
+		return OfflineToken{}, errors.New("missing Shopify refresh token")
+	}
+	return requestToken(ctx, client, shop, clientID, clientSecret, url.Values{
+		"grant_type": {"refresh_token"}, "refresh_token": {refreshToken},
+	})
+}
+
+func requestToken(ctx context.Context, client *http.Client, shop, clientID, clientSecret string, form url.Values) (OfflineToken, error) {
+	if !shopDomain.MatchString(shop) || clientID == "" || clientSecret == "" {
 		return OfflineToken{}, errors.New("invalid Shopify token request")
 	}
 	safeClient := http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	if client != nil {
 		safeClient.Transport = client.Transport
 	}
-	form := url.Values{"client_id": {clientID}, "client_secret": {clientSecret}, "code": {code}, "expiring": {"1"}}
+	form.Set("client_id", clientID)
+	form.Set("client_secret", clientSecret)
 	endpoint := url.URL{Scheme: "https", Host: shop, Path: "/admin/oauth/access_token"}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), strings.NewReader(form.Encode()))
 	if err != nil {

@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"strings"
@@ -13,12 +14,16 @@ import (
 	"github.com/google/uuid"
 	"github.com/jb-private/ecommerce-api/internal/auth"
 	"github.com/jb-private/ecommerce-api/internal/provider/shopify"
+	"github.com/jb-private/ecommerce-api/internal/store/postgres"
 )
 
 const oauthCookie = "__Host-shopify-oauth"
 
 // ShopifyOAuth supplies dependencies for the Shopify installation routes.
 type ShopifyOAuth struct {
+	StoreWebhook                        func(context.Context, string, string, string, json.RawMessage) error
+	Reads                               *LocalReads
+	Connections                         *postgres.ConnectionRepository
 	Verifier                            *auth.Verifier
 	ClientID, ClientSecret, CallbackURL string
 	SaveState                           func(context.Context, uuid.UUID, string, string, string, time.Time) error

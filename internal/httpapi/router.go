@@ -26,6 +26,15 @@ func NewRouter(oauth ...ShopifyOAuth) http.Handler {
 	for _, flow := range oauth {
 		router.With(flow.Verifier.Middleware, auth.RequireRole("tenant_admin")).Get("/v1/oauth/shopify/install", flow.install)
 		router.Get("/v1/oauth/shopify/callback", flow.callback)
+		if flow.StoreWebhook != nil {
+			router.Post("/v1/webhooks/shopify", shopifyWebhook(flow.ClientSecret, flow.StoreWebhook))
+		}
+		if flow.Connections != nil {
+			connectionRoutes(router, flow.Verifier, flow.Connections)
+			if flow.Reads != nil {
+				flow.Reads.mount(router, flow)
+			}
+		}
 	}
 	return router
 }

@@ -66,9 +66,18 @@ func (r *OrderRepository) Upsert(ctx context.Context, order commerce.Order) erro
 
 // GetByExternalID returns one non-deleted order and its items.
 func (r *OrderRepository) GetByExternalID(ctx context.Context, tenantID, connectionID uuid.UUID, externalID string) (commerce.Order, error) {
+	return r.getOne(ctx, tenantID, "connection_id=$1 AND external_id=$2", connectionID, externalID)
+}
+
+// Get returns one non-deleted order with its items by local ID.
+func (r *OrderRepository) Get(ctx context.Context, tenantID, id uuid.UUID) (commerce.Order, error) {
+	return r.getOne(ctx, tenantID, "id=$1", id)
+}
+
+func (r *OrderRepository) getOne(ctx context.Context, tenantID uuid.UUID, predicate string, args ...any) (commerce.Order, error) {
 	var order commerce.Order
 	err := r.db.WithinTenant(ctx, tenantID, func(ctx context.Context, q Querier) error {
-		if err := scanOrder(q.QueryRow(ctx, orderSelect+` WHERE connection_id=$1 AND external_id=$2 AND deleted_at IS NULL`, connectionID, externalID), &order); err != nil {
+		if err := scanOrder(q.QueryRow(ctx, orderSelect+` WHERE `+predicate+` AND deleted_at IS NULL`, args...), &order); err != nil {
 			return err
 		}
 		rows, err := q.Query(ctx, `SELECT id,external_id,coalesce(product_external_id,''),coalesce(variant_external_id,''),

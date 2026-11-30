@@ -65,11 +65,36 @@ func (r *CatalogRepository) Upsert(ctx context.Context, product commerce.Product
 
 // GetByExternalID returns one non-deleted product in the tenant.
 func (r *CatalogRepository) GetByExternalID(ctx context.Context, tenantID, connectionID uuid.UUID, externalID string) (commerce.Product, error) {
+	return r.getOne(ctx, tenantID, "connection_id=$1 AND external_id=$2", connectionID, externalID)
+}
+
+// Get returns one non-deleted product and its variants by local ID.
+func (r *CatalogRepository) Get(ctx context.Context, tenantID, id uuid.UUID) (commerce.Product, error) {
+	return r.getOne(ctx, tenantID, "id=$1", id)
+}
+
+func (r *CatalogRepository) getOne(ctx context.Context, tenantID uuid.UUID, predicate string, args ...any) (commerce.Product, error) {
 	var product commerce.Product
 	err := r.db.WithinTenant(ctx, tenantID, func(ctx context.Context, q Querier) error {
-		return scanProduct(q.QueryRow(ctx, `SELECT id,tenant_id,connection_id,external_id,title,status,
+		if err := scanProduct(q.QueryRow(ctx, `SELECT id,tenant_id,connection_id,external_id,title,status,
             coalesce(vendor,''),coalesce(product_type,''),coalesce(handle,''),published_at,provider_updated_at,synced_at,deleted_at,raw_payload
-            FROM products WHERE connection_id=$1 AND external_id=$2 AND deleted_at IS NULL`, connectionID, externalID), &product)
+            FROM products WHERE `+predicate+` AND deleted_at IS NULL`, args...), &product); err != nil {
+			return err
+		}
+		rows, err := q.Query(ctx, `SELECT id,external_id,coalesce(sku,''),coalesce(barcode,''),price,compare_at_price,inventory_quantity
+		 FROM product_variants WHERE product_id=$1 ORDER BY external_id`, product.ID)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var v commerce.Variant
+			if err = rows.Scan(&v.ID, &v.ExternalID, &v.SKU, &v.Barcode, &v.Price, &v.CompareAtPrice, &v.InventoryQuantity); err != nil {
+				return err
+			}
+			product.Variants = append(product.Variants, v)
+		}
+		return rows.Err()
 	})
 	return product, err
 }

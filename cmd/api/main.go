@@ -47,8 +47,14 @@ func run(ctx context.Context) error {
 		return err
 	}
 	flow := httpapi.ShopifyOAuth{
-		Verifier: auth.NewVerifier(cfg.JWTSecret, cfg.JWTIssuer, cfg.JWTAudience),
-		ClientID: cfg.Shopify.ClientID, ClientSecret: cfg.Shopify.ClientSecret,
+		StoreWebhook: db.StoreShopifyWebhook,
+		Reads: &httpapi.LocalReads{
+			Catalog: postgres.NewCatalogRepository(db), Orders: postgres.NewOrderRepository(db),
+			ProductStaleAfter: cfg.ProductStaleAfter, OrderStaleAfter: cfg.OrderStaleAfter,
+		},
+		Connections: postgres.NewConnectionRepository(db),
+		Verifier:    auth.NewVerifier(cfg.JWTSecret, cfg.JWTIssuer, cfg.JWTAudience),
+		ClientID:    cfg.Shopify.ClientID, ClientSecret: cfg.Shopify.ClientSecret,
 		CallbackURL: strings.TrimRight(cfg.PublicBaseURL, "/") + "/v1/oauth/shopify/callback",
 		SaveState:   db.SaveOAuthState, ConsumeState: db.ConsumeOAuthState, ReserveInstallation: db.ReserveShopifyInstallation,
 		SaveInstallation: func(ctx context.Context, tenant uuid.UUID, shop string, token shopify.OfflineToken) error {

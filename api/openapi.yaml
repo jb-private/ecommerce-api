@@ -79,7 +79,7 @@ paths:
       tags: [Connections]
       operationId: listConnections
       summary: 현재 tenant의 commerce 연결 목록
-      x-implementation-status: planned
+      x-implementation-status: implemented
       responses:
         '200':
           description: Connection list
@@ -100,7 +100,7 @@ paths:
       tags: [Connections]
       operationId: getConnection
       summary: 연결 상세
-      x-implementation-status: planned
+      x-implementation-status: implemented
       responses:
         '200':
           description: Connection
@@ -112,7 +112,8 @@ paths:
       tags: [Connections]
       operationId: disconnectConnection
       summary: 연결 해제
-      x-implementation-status: planned
+      description: 로컬 자격증명을 삭제하고 대기 및 실행 중인 작업을 취소합니다.
+      x-implementation-status: implemented
       responses:
         '204': {description: Disconnected}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -124,7 +125,7 @@ paths:
       tags: [Connections]
       operationId: listCapabilities
       summary: 연결 기능 상태
-      x-implementation-status: planned
+      x-implementation-status: implemented
       responses:
         '200':
           description: Capabilities

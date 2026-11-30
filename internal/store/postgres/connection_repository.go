@@ -4,8 +4,49 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jb-private/ecommerce-api/internal/commerce"
 )
+
+// List returns the connections visible to the authenticated tenant.
+func (r *ConnectionRepository) List(ctx context.Context, tenant uuid.UUID) ([]commerce.Connection, error) {
+	result := make([]commerce.Connection, 0)
+	err := r.db.WithinTenant(ctx, tenant, func(ctx context.Context, q Querier) error {
+		rows, err := q.Query(ctx, `SELECT id,tenant_id,provider,external_shop_id,shop_domain,status,granted_scopes FROM commerce_connections ORDER BY id`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var c commerce.Connection
+			if err = rows.Scan(&c.ID, &c.TenantID, &c.Provider, &c.ExternalShopID, &c.ShopDomain, &c.Status, &c.GrantedScopes); err != nil {
+				return err
+			}
+			result = append(result, c)
+		}
+		return rows.Err()
+	})
+	return result, err
+}
+
+// Disconnect blocks local use of a connection and clears its credentials.
+func (r *ConnectionRepository) Disconnect(ctx context.Context, tenant, id uuid.UUID) error {
+	return r.db.WithinTenant(ctx, tenant, func(ctx context.Context, q Querier) error {
+		tag, err := q.Exec(ctx, `UPDATE commerce_connections SET status='revoked', access_token_ciphertext=NULL,
+   token_key_version=NULL, disconnected_at=coalesce(disconnected_at,now()), updated_at=now() WHERE id=$1`, id)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return pgx.ErrNoRows
+		}
+		if _, err = q.Exec(ctx, `UPDATE provider_capabilities SET available=false, unavailable_reason='connection revoked', updated_at=now() WHERE connection_id=$1`, id); err != nil {
+			return err
+		}
+		_, err = q.Exec(ctx, `UPDATE sync_jobs SET status='cancelled', completed_at=now() WHERE connection_id=$1 AND status IN ('pending','running')`, id)
+		return err
+	})
+}
 
 // ConnectionRepository stores tenant provider connections and capabilities.
 type ConnectionRepository struct{ db *DB }
