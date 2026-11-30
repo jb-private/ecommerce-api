@@ -13,8 +13,8 @@
 | 1 | Go module, API/worker 기반, quality gate | 완료 | `94a3403` |
 | 2 | 안정적 오류, JWT 인증, HTTP 기반 | 완료 | `6caf391` |
 | 3 | PostgreSQL schema, RLS, tenant transaction | 완료 | `61c0bd5` |
-| 4 | Commerce domain, capability registry, repository | 부분 완료 | `8f0a695`; repository 미구현 |
-| 5 | Token 암호화와 log redaction | 미착수 | 관련 package 없음 |
+| 4 | Commerce domain, capability registry, repository | 구현 | `71b6d36`, `8e1dcd5` |
+| 5 | Token 암호화와 log redaction | 기반 구현 | AES-256-GCM 키 교체 및 구조화 로그 마스킹 사용 가능. OAuth 저장 및 런타임 연결은 후속 작업 |
 | 6 | Shopify OAuth와 connection lifecycle | 미착수 | 관련 package 없음 |
 | 7 | Shopify GraphQL client와 catalog sync | 미착수 | 관련 package 없음 |
 | 8 | Shopify order sync | 미착수 | 관련 package 없음 |
@@ -94,18 +94,7 @@ API server를 실행해도 현재 실사용 가능한 endpoint는 `GET /health/l
 
 ## 다음 작업
 
-Task 4의 남은 범위를 먼저 완료합니다.
-
-1. `connection_repository.go`
-2. `catalog_repository.go`
-3. `order_repository.go`
-4. product/order upsert와 timestamp 역행 방지
-5. variant/order item 원자적 교체
-6. title·SKU 검색
-7. offset 없는 keyset cursor pagination
-8. 실제 PostgreSQL repository 통합 테스트
-
-이후 Task 5 token 암호화와 log redaction으로 진행합니다.
+Task 6에서 Shopify OAuth 및 연결 수명주기를 구현하고 토큰 저장에 암호화 모듈을 연결합니다. 키 교체 시 현재 키로 새 토큰을 암호화하며 기존 데이터의 복호화에 필요한 이전 키는 키링에 유지합니다. 로그 마스킹은 구조화 필드에 적용되므로 메시지 문자열에 토큰이나 개인정보를 직접 넣지 않습니다.
 
 ## 커밋 이력
 
