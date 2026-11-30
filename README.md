@@ -2,7 +2,7 @@
 
 여러 판매 채널을 동일한 계약으로 연결하기 위한 멀티테넌트 Go 백엔드입니다. 첫 번째 provider는 Shopify이며, 로컬 PostgreSQL 조회 모델과 외부 API를 조합하는 하이브리드 동기화 구조를 목표로 합니다.
 
-> 현재는 기반 구현 단계입니다. Shopify OAuth, 상품·주문 동기화 및 조회 endpoint는 아직 사용할 수 없습니다. 현재 실행 가능한 공개 endpoint는 `GET /health/live`뿐입니다.
+> Shopify 설치 및 콜백은 암호화된 자격증명 저장까지 처리합니다. 연결은 `pending` 상태로 유지되며 상품·주문 동기화 및 조회는 후속 단계입니다. API 시작에는 PostgreSQL 연결이 필요합니다.
 
 ## 현재 구현 상태
 
@@ -17,7 +17,7 @@
 | Commerce model·기능별 port | 완료 |
 | Capability registry | 완료 |
 | Product/order repository | 미구현 |
-| Shopify OAuth·GraphQL adapter | 미구현 |
+| Shopify OAuth·GraphQL adapter | OAuth 자격증명 저장까지 구현. GraphQL 어댑터 미구현 |
 | Webhook·sync worker·reconciliation | 미구현 |
 | 상품·주문 REST API | 미구현 |
 

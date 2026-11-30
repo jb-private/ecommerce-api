@@ -9,12 +9,13 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jb-private/ecommerce-api/internal/auth"
 )
 
 type requestIDContextKey struct{}
 
 // NewRouter creates the service HTTP router.
-func NewRouter() http.Handler {
+func NewRouter(oauth ...ShopifyOAuth) http.Handler {
 	router := chi.NewRouter()
 	router.Use(requestIDMiddleware)
 	router.Get("/health/live", func(w http.ResponseWriter, _ *http.Request) {
@@ -22,6 +23,10 @@ func NewRouter() http.Handler {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
+	for _, flow := range oauth {
+		router.With(flow.Verifier.Middleware, auth.RequireRole("tenant_admin")).Get("/v1/oauth/shopify/install", flow.install)
+		router.Get("/v1/oauth/shopify/callback", flow.callback)
+	}
 	return router
 }
 

@@ -15,7 +15,7 @@
 | 3 | PostgreSQL schema, RLS, tenant transaction | 완료 | `61c0bd5` |
 | 4 | Commerce domain, capability registry, repository | 구현 | `71b6d36`, `8e1dcd5` |
 | 5 | Token 암호화와 log redaction | 기반 구현 | AES-256-GCM 키 교체 및 구조화 로그 마스킹 사용 가능. OAuth 저장 및 런타임 연결은 후속 작업 |
-| 6 | Shopify OAuth와 connection lifecycle | 미착수 | 관련 package 없음 |
+| 6 | Shopify OAuth와 connection lifecycle | 부분 완료 | 설치·콜백에서 암호화 자격증명을 저장하고 연결을 pending으로 유지. 활성화·해제 및 실스토어 검증 필요 |
 | 7 | Shopify GraphQL client와 catalog sync | 미착수 | 관련 package 없음 |
 | 8 | Shopify order sync | 미착수 | 관련 package 없음 |
 | 9 | Webhook inbox와 멱등 처리 | 미착수 | schema만 존재 |
@@ -81,7 +81,7 @@ go test -race -count=1 -tags=integration ./internal/store/postgres
 
 ## 아직 사용할 수 없는 기능
 
-- Shopify 설치·OAuth callback
+- Shopify 연결 활성화·해제 및 만료 토큰 갱신
 - Shopify access token 저장 및 rotation
 - Shopify 상품·주문 동기화
 - 상품·주문 목록·검색·상세 REST API
@@ -90,7 +90,7 @@ go test -race -count=1 -tags=integration ./internal/store/postgres
 - worker의 job claim·retry·reconciliation
 - OpenAPI의 `planned` operation 전체
 
-API server를 실행해도 현재 실사용 가능한 endpoint는 `GET /health/live`뿐입니다.
+Shopify 설치·콜백은 구현했으며 실제 개발 스토어에서의 검증이 남아 있습니다.
 
 ## 다음 작업
 

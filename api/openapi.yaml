@@ -52,7 +52,7 @@ paths:
       tags: [OAuth]
       operationId: installShopify
       summary: Shopify 권한 승인 화면으로 이동
-      x-implementation-status: planned
+      x-implementation-status: implemented
       parameters:
         - $ref: '#/components/parameters/ShopDomain'
       responses:
@@ -64,7 +64,7 @@ paths:
       tags: [OAuth]
       operationId: completeShopifyOAuth
       summary: Shopify OAuth callback 처리
-      x-implementation-status: planned
+      x-implementation-status: implemented
       security: []
       parameters:
         - {name: code, in: query, required: true, schema: {type: string}}
@@ -72,7 +72,7 @@ paths:
         - {name: state, in: query, required: true, schema: {type: string}}
         - {name: hmac, in: query, required: true, schema: {type: string}}
       responses:
-        '302': {description: OAuth completion redirect}
+        '204': {description: Encrypted credentials stored and connection pending}
         '400': {$ref: '#/components/responses/InvalidRequest'}
   /v1/connections:
     get:

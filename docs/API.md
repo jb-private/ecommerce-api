@@ -9,7 +9,7 @@
 - `implemented`: 현재 호출 가능
 - `planned`: 계약 검토용이며 아직 호출 불가
 
-현재 구현된 endpoint는 `GET /health/live`뿐입니다.
+현재 liveness와 Shopify OAuth 설치·콜백을 제공합니다. 설치 요청은 tenant 관리자 JWT로 인증하며, 동일 브라우저가 HTTPS 콜백에서 설치 쿠키를 반환해야 합니다. 콜백은 자격증명을 저장하면 `204 No Content`를 반환합니다. 연결은 `pending` 상태로 유지됩니다.
 
 ## Base URL
 

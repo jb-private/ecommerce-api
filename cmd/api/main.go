@@ -8,11 +8,17 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jb-private/ecommerce-api/internal/auth"
 	"github.com/jb-private/ecommerce-api/internal/config"
 	"github.com/jb-private/ecommerce-api/internal/httpapi"
+	"github.com/jb-private/ecommerce-api/internal/provider/shopify"
+	"github.com/jb-private/ecommerce-api/internal/secret"
+	"github.com/jb-private/ecommerce-api/internal/store/postgres"
 )
 
 func main() {
@@ -31,9 +37,27 @@ func run(ctx context.Context) error {
 		return err
 	}
 
+	db, err := postgres.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return errors.New("could not connect to application database")
+	}
+	defer db.Close()
+	keys, err := secret.New(1, map[uint32][]byte{1: cfg.TokenKEK})
+	if err != nil {
+		return err
+	}
+	flow := httpapi.ShopifyOAuth{
+		Verifier: auth.NewVerifier(cfg.JWTSecret, cfg.JWTIssuer, cfg.JWTAudience),
+		ClientID: cfg.Shopify.ClientID, ClientSecret: cfg.Shopify.ClientSecret,
+		CallbackURL: strings.TrimRight(cfg.PublicBaseURL, "/") + "/v1/oauth/shopify/callback",
+		SaveState:   db.SaveOAuthState, ConsumeState: db.ConsumeOAuthState, ReserveInstallation: db.ReserveShopifyInstallation,
+		SaveInstallation: func(ctx context.Context, tenant uuid.UUID, shop string, token shopify.OfflineToken) error {
+			return db.SaveShopifyInstallation(ctx, tenant, shop, token, keys)
+		},
+	}
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           httpapi.NewRouter(),
+		Handler:           httpapi.NewRouter(flow),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
